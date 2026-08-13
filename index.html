@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kelebek Etkisi 2053 — Zincir Kurucusu</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;
+  -webkit-user-select:none;user-select:none}
+html,body{height:100%;overflow:hidden;background:#0D1319;color:#E8E4DC;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+#ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between}
+
+/* ── HUD ── */
+#top{padding:16px 20px 30px;display:flex;align-items:flex-start;gap:18px;
+  background:linear-gradient(180deg,rgba(11,16,21,.92),rgba(11,16,21,0))}
+.hud{display:flex;flex-direction:column;gap:5px}
+#yr{font-size:34px;font-weight:800;letter-spacing:-.03em;color:#E0C48A;
+  font-variant-numeric:tabular-nums;line-height:1}
+#tl{width:190px;height:5px;background:#ffffff14;border-radius:99px;overflow:hidden}
+#tlf{height:100%;width:0%;background:linear-gradient(90deg,#1FA9A0,#E0C48A);border-radius:99px}
+#mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:7px}
+#combo{font-size:38px;font-weight:900;letter-spacing:-.03em;color:#8FE8DC;opacity:0;
+  text-shadow:0 0 26px rgba(31,169,160,.75);line-height:1}
+#evt{font-size:12.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;
+  padding:6px 15px;border-radius:99px;opacity:0;white-space:nowrap}
+#right{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+#sc{font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+#saved{font-size:11.5px;letter-spacing:.13em;text-transform:uppercase;color:#7E8B99;font-weight:700}
+
+/* ── charge ── */
+#bottom{padding:0 20px 22px;display:flex;flex-direction:column;align-items:center;gap:11px}
+#chwrap{width:min(430px,88vw);pointer-events:none}
+#chbar{height:9px;background:#ffffff10;border:1px solid #2A3542;border-radius:99px;overflow:hidden}
+#chf{height:100%;width:0%;background:linear-gradient(90deg,#14606B,#1FA9A0 60%,#8FE8DC);
+  border-radius:99px;transition:width .07s linear}
+#chbar.rdy{border-color:#1FA9A0;box-shadow:0 0 20px rgba(31,169,160,.45)}
+#chtxt{margin-top:7px;text-align:center;font-size:12.5px;color:#7E8B99;letter-spacing:.03em}
+#chtxt b{color:#8FE8DC}
+#stock{display:flex;gap:6px;justify-content:center;margin-top:9px}
+.pip{width:9px;height:9px;border-radius:99px;background:#2A3542;transition:.2s}
+.pip.on{background:#1FA9A0;box-shadow:0 0 9px rgba(31,169,160,.85)}
+
+/* ── overlays ── */
+.ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:26px;pointer-events:auto;z-index:30}
+#title{background:radial-gradient(ellipse at 50% 45%,#16232E,#0A1015 76%)}
+.kick{font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;color:#1FA9A0;font-weight:800;margin-bottom:16px}
+h1{font-size:clamp(32px,6.6vw,58px);font-weight:800;letter-spacing:-.03em;line-height:1.03;margin-bottom:13px}
+h1 em{font-style:normal;color:#1FA9A0}
+.sub{font-size:16.5px;color:#93A1AE;max-width:480px;line-height:1.6}
+.rules{margin:22px 0 4px;display:flex;gap:11px;flex-wrap:wrap;justify-content:center;max-width:640px}
+.r{background:#19222D;border:1px solid #2C3947;border-radius:12px;padding:13px 16px;width:190px;text-align:left}
+.r i{font-style:normal;font-size:19px;display:block;margin-bottom:7px}
+.r b{display:block;font-size:13.5px;margin-bottom:3px}
+.r span{font-size:12px;color:#8695A3;line-height:1.45}
+.btn{margin-top:24px;background:#1FA9A0;color:#08191C;border:0;border-radius:12px;padding:15px 34px;
+  font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;letter-spacing:.01em}
+.btn:hover{background:#2AC4BA}
+.btn.g{background:transparent;color:#8FA0AE;border:1.5px solid #33424F;margin-left:9px}
+.btn.g:hover{color:#E8E4DC;border-color:#55697A}
+
+/* ── junction ── */
+#junc{background:rgba(8,13,18,.82);backdrop-filter:blur(7px);display:none}
+#junc h2{font-size:clamp(24px,4vw,36px);font-weight:800;letter-spacing:-.02em;margin-bottom:8px}
+#junc p{color:#93A1AE;font-size:15.5px;margin-bottom:24px;max-width:430px}
+.chs{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.ch{width:216px;background:#19222D;border:2px solid #33424F;border-radius:15px;padding:19px 18px;
+  cursor:pointer;text-align:left;transition:.15s}
+.ch:hover{transform:translateY(-4px)}
+.ch i{font-style:normal;font-size:27px;display:block;margin-bottom:11px}
+.ch b{display:block;font-size:16px;margin-bottom:5px}
+.ch span{font-size:12.5px;color:#8695A3;line-height:1.5;display:block}
+.ch em{font-style:normal;display:block;margin-top:10px;font-size:12px;font-weight:700}
+.ch[data-k=tarim]{border-color:#7A5C28}.ch[data-k=tarim]:hover{background:#251F12;border-color:#E0A840}
+.ch[data-k=tarim] em{color:#E0A840}
+.ch[data-k=enerji]{border-color:#1B5E68}.ch[data-k=enerji]:hover{background:#122629;border-color:#3FC8D8}
+.ch[data-k=enerji] em{color:#3FC8D8}
+.ch[data-k=doga]{border-color:#3A6330}.ch[data-k=doga]:hover{background:#182415;border-color:#6ECC5A}
+.ch[data-k=doga] em{color:#6ECC5A}
+
+/* ── result ── */
+#res{background:rgba(8,13,18,.9);backdrop-filter:blur(9px);display:none;overflow-y:auto}
+.rin{max-width:760px;width:100%}
+#grade{font-size:13px;letter-spacing:.22em;text-transform:uppercase;font-weight:800;margin-bottom:9px}
+#gt{font-size:clamp(28px,5vw,44px);font-weight:800;letter-spacing:-.03em;margin-bottom:6px}
+#gs{color:#93A1AE;font-size:15.5px;margin-bottom:24px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.st{background:#161E27;border:1px solid #26313D;border-radius:12px;padding:14px}
+.st .v{font-size:23px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.st .l{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:#A9B6C3;font-weight:700;margin-top:4px}
+.st .s{font-size:9.5px;color:#647079;margin-top:7px;padding-top:6px;border-top:1px solid #242F3A;line-height:1.4}
+#meta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+.mp{background:#161E27;border:1px solid #26313D;border-radius:10px;padding:9px 15px;font-size:13px;color:#A9B6C3}
+.mp b{color:#E8E4DC;font-variant-numeric:tabular-nums}
+#disc{margin-top:16px;font-size:10.5px;color:#5A6673;line-height:1.55;max-width:600px;margin-left:auto;margin-right:auto}
+@media(max-width:680px){
+  .stats{grid-template-columns:1fr}.st .s{display:none}
+  .ch{width:100%}.r{width:100%}#yr{font-size:26px}#tl{width:120px}#sc{font-size:23px}
+  #combo{font-size:29px}
+}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="ui">
+  <div id="top">
+    <div class="hud"><div id="yr">2026</div><div id="tl"><div id="tlf"></div></div></div>
+    <div id="mid"><div id="combo"></div><div id="evt"></div></div>
+    <div id="right"><div id="sc">0</div><div id="saved">Kurtarılan —</div></div>
+  </div>
+  <div id="bottom"><div id="chwrap">
+    <div id="chbar"><div id="chf"></div></div>
+    <div id="chtxt">Kıvılcım doluyor…</div>
+    <div id="stock"></div>
+  </div></div>
+</div>
+
+<!-- TITLE -->
+<div class="ov" id="title">
+  <div class="kick">XOX Games · COP31 Antalya 2026</div>
+  <h1>Zincir <em>Kurucusu</em></h1>
+  <p class="sub">Şehir sen gelmeden çökmeye başlamıştı. Gölge kenarlardan içeri yürüyor ve ışık kendi kendine sönüyor. 2053'e kadar ne kadarını ayakta tutabilirsin?</p>
+  <div class="rules">
+    <div class="r"><i>⚡</i><b>Kıvılcım bırak</b><span>Şarj dolunca şehrin herhangi bir yerine dokun. Zincir oradan yayılır.</span></div>
+    <div class="r"><i>💧</i><b>Araziyi oku</b><span>Su zinciri uzağa taşır, koru büyütür, kuru toprak söndürür.</span></div>
+    <div class="r"><i>✦</i><b>Zincirleri birleştir</b><span>İki zincir değerse <b style="color:#8FE8DC">sıçrar</b> — etki uzak mahallelere kendiliğinden atlar. Oyunun anahtarı bu.</span></div>
+  </div>
+  <button class="btn" id="go">BAŞLA</button>
+</div>
+
+<!-- JUNCTION -->
+<div class="ov" id="junc">
+  <h2 id="jh">Kavşak — 2035</h2>
+  <p id="jp">Kazanılan ivme nereye aksın? Seçim kalıcı.</p>
+  <div class="chs" id="jc"></div>
+</div>
+
+<!-- RESULT -->
+<div class="ov" id="res"><div class="rin">
+  <div id="grade"></div><div id="gt"></div><div id="gs"></div>
+  <div id="meta"></div>
+  <div class="stats" id="stats"></div>
+  <div id="disc"></div>
+  <div><button class="btn" onclick="startRun()">TEKRAR OYNA</button>
+  <button class="btn g" onclick="document.getElementById('res').style.display='none';document.getElementById('title').style.display='flex'">BAŞA DÖN</button></div>
+</div></div>
+
+<script>
+"use strict";
+/* ═══════════════════════════════════════════════════════════
+   KELEBEK ETKİSİ 2053 — ZİNCİR KURUCUSU
+   Dikey dilim demosu v0.2 · tek dosya, bağımlılıksız
+   ═══════════════════════════════════════════════════════════ */
+
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const N=21, TW=60, TH=30;
+const RUN=75;                       // saniye: 2026 → 2053
+const CHARGE_T=3.5;                 // kıvılcım dolum süresi
+const MAX_STOCK=3;                  // biriktirilebilir kıvılcım
+
+let _s=7717; const rnd=()=>(_s=(_s*1664525+1013904223)>>>0)/4294967296;
+
+/* ─── arazi ─── */
+const T=[];
+const COND={water:2.15, sand:1.0, road:1.25, field:1.15, grove:1.6, house:.78, tower:.78, rock:.34};
+const VAL ={water:1.0,  sand:.7,  road:.9,   field:1.25, grove:1.5, house:1.9, tower:2.4, rock:.4};
+function buildWorld(seed){
+  _s=seed; T.length=0;
+  for(let y=0;y<N;y++){T[y]=[];for(let x=0;x<N;x++){
+    let kind='field',h=0;
+    const bay=(x+y*0.86)>(N*1.44);
+    const riv=Math.abs((x-y)-2)<1.05 && !bay;
+    const riv2=Math.abs((x+y)-24)<0.95 && x>8 && !bay;
+    if(bay||riv||riv2) kind='water';
+    else if(Math.abs((x-y)-2)<2.1||Math.abs((x+y)-24)<2.0) kind='sand';
+    else if((x+y)>9&&(x+y)<25&&x>3&&x<16&&rnd()<0.40){kind='house';h=8+Math.floor(rnd()*14);}
+    else if(x+y<11&&rnd()<0.52){kind='grove';h=4;}
+    else if(rnd()<0.15){kind='grove';h=4;}
+    else if(rnd()<0.10){kind='road';}
+    else if(rnd()<0.07){kind='rock';h=5;}
+    T[y][x]={x,y,kind,h,light:.36,pop:0,seed:rnd(),
+             dEdge:Math.min(x,y,N-1-x,N-1-y)};
+  }}
+  T[8][6].kind='tower'; T[8][6].h=36;
+  T[13][14].kind='tower'; T[13][14].h=28;
+}
+
+/* ─── palet ─── */
+const P={water:[[68,84,96],[31,169,160]], sand:[[110,118,126],[224,196,138]],
+  road:[[104,112,120],[216,203,180]], field:[[112,118,118],[150,164,88]],
+  grove:[[92,100,108],[122,139,79]], house:[[132,140,148],[237,227,210]],
+  tower:[[136,144,152],[240,232,218]], rock:[[96,102,110],[150,146,138]]};
+const ROOF=[[100,107,115],[201,99,63]];
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+const cs=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a===undefined?1:a})`;
+const dk=(c,f)=>[c[0]*f,c[1]*f,c[2]*f];
+
+/* ─── durum ─── */
+let phase='intro', t=0, chains=[], fx=[], floats=[], motes=[];
+let charge=0, stock=1, score=0, mult=1, multT=0, comboN=0, bestMult=1;
+let sustains=[];                    // birleşme bölgeleri — sönmeye direnir
+let shadowR=0, shake=0, evt=null, evtT=0, nextEvt=13;
+let mods={cond:1, speed:1, chargeRate:1, valField:1, valWater:1, decay:1, maxR:0};
+let juncDone=[false,false];
+let W=0,H=0,DPR=1;
+const cam={s:1,ts:1,ty:0};
+
+const BR={
+  tarim :{n:'Tarım',        i:'🌾', d:'Teras ve sulama ağı. Tarla ve korular daha çok puan, zincir onlarda daha uzağa gider.', e:'Tarla/koru ×1.6'},
+  enerji:{n:'Enerji',       i:'💨', d:'Şebeke hızlanır. Zincir daha hızlı yayılır, kıvılcım daha çabuk dolar.', e:'Hız +35% · şarj +30%'},
+  doga  :{n:'Biyoçeşitlilik',i:'🕊️', d:'Sulak alanlar geri döner. Su iletkenliği artar, ışık daha yavaş söner.', e:'Su ×1.6 · sönme −30%'}
+};
+const EVENTS=[
+  {k:'kuraklik', n:'KURAKLIK YILI',  c:'#E08A50', bg:'#3A2216', d:6.5, on:()=>mods.decay*=2.4,  off:()=>mods.decay/=2.4},
+  {k:'sifir',    n:'SIFIR ATIK YASASI', c:'#8FCB6A', bg:'#1D2E18', d:8,  on:()=>mods.maxR+=2.2, off:()=>mods.maxR-=2.2},
+  {k:'havza',    n:'YENİ HAVZA AÇILDI', c:'#3FC8D8', bg:'#122E33', d:5,  on:()=>{floodBasin()}, off:()=>{}},
+  {k:'ruzgar',   n:'RÜZGÂR MEVSİMİ', c:'#B9C8D6', bg:'#1D2833', d:7,  on:()=>mods.speed*=1.55, off:()=>mods.speed/=1.55}
+];
+
+/* ─── kamera ─── */
+function resize(){
+  DPR=Math.min(devicePixelRatio||1,2); W=innerWidth; H=innerHeight;
+  cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+  cam.ts=Math.min(W/(N*TW), H/(N*TH+140))*1.10; cam.s=cam.ts; cam.ty=-N*TH/2+14;
+}
+addEventListener('resize',resize);
+const scr=(x,y,h)=>({x:W/2+((x-y)*(TW/2))*cam.s, y:H/2+((x+y)*(TH/2)-(h||0)+cam.ty)*cam.s});
+function pick(mx,my){                       // ekran → tile (yaklaşık ters iso)
+  const wx=(mx-W/2)/cam.s, wy=(my-H/2)/cam.s-cam.ty;
+  const x=(wy/(TH/2)+wx/(TW/2))/2, y=(wy/(TH/2)-wx/(TW/2))/2;
+  const xi=Math.round(x), yi=Math.round(y);
+  return (xi>=0&&yi>=0&&xi<N&&yi<N)?T[yi][xi]:null;
+}
+
+/* ─── etkileşim ─── */
+cv.addEventListener('pointerdown',e=>{
+  if(phase!=='play') return;
+  const tl=pick(e.clientX,e.clientY); if(!tl) return;
+  if(stock<1){ bump(); return; }
+  stock--; spark(tl.x,tl.y,false);
+});
+function bump(){ const b=document.getElementById('chbar'); b.animate(
+  [{transform:'translateX(0)'},{transform:'translateX(-5px)'},{transform:'translateX(5px)'},{transform:'translateX(0)'}],
+  {duration:180}); }
+
+function spark(x,y,auto,gen){
+  const base=4.4+mods.maxR;
+  if(chains.length>38) chains.shift();          // eşzamanlı zincir tavanı
+  chains.push({x,y,r:0,maxR:base,sp:3.0*mods.speed,age:0,fresh:.7,merged:0,gen:gen||0});
+  fx.push({x,y,r:0,a:.95,w:4.5,c:[224,196,138]});
+  if(!auto) shake=Math.max(shake,3);
+}
+function floodBasin(){
+  // rastgele bir su koridorunu ateşle
+  let best=null,bn=-1;
+  for(let k=0;k<40;k++){
+    const y=Math.floor(rnd()*N), x=Math.floor(rnd()*N);
+    if(T[y][x].kind!=='water') continue;
+    let n=0; for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){
+      const q=T[y+dy]&&T[y+dy][x+dx]; if(q&&q.kind==='water')n++; }
+    if(n>bn){bn=n;best=T[y][x];}
+  }
+  if(best) spark(best.x,best.y,true);
+}
+
+/* ─── akış ─── */
+function startRun(){
+  buildWorld(7717+Math.floor(performance.now()%9999));
+  phase='play'; t=0; chains=[]; fx=[]; floats=[]; motes=[];
+  charge=0; stock=1; score=0; mult=1; multT=0; comboN=0; bestMult=1; sustains=[];
+  shadowR=0; shake=0; evt=null; evtT=0; nextEvt=13;
+  mods={cond:1,speed:1,chargeRate:1,valField:1,valWater:1,decay:1,maxR:0};
+  juncDone=[false,false];
+  document.getElementById('title').style.display='none';
+  document.getElementById('res').style.display='none';
+  document.getElementById('junc').style.display='none';
+  resize(); renderPips();
+}
+document.getElementById('go').onclick=startRun;
+window.startRun=startRun;
+
+function openJunction(idx){
+  phase='junc';
+  document.getElementById('jh').textContent='Kavşak — '+(idx===0?'2035':'2044');
+  const el=document.getElementById('jc');
+  el.innerHTML=Object.entries(BR).map(([k,b])=>
+    `<div class="ch" data-k="${k}" onclick="takeJunction('${k}',${idx})">
+      <i>${b.i}</i><b>${b.n}</b><span>${b.d}</span><em>${b.e}</em></div>`).join('');
+  document.getElementById('junc').style.display='flex';
+}
+window.takeJunction=(k,idx)=>{
+  if(k==='tarim'){ mods.valField*=1.6; mods.cond*=1.12; }
+  if(k==='enerji'){ mods.speed*=1.35; mods.chargeRate*=1.30; }
+  if(k==='doga'){ mods.valWater*=1.6; mods.decay*=0.70; }
+  juncDone[idx]=true;
+  document.getElementById('junc').style.display='none';
+  phase='play';
+  showEvt(BR[k].n.toUpperCase()+' SEÇİLDİ','#8FE8DC','#12302E',2.4);
+};
+
+function showEvt(txt,c,bg,dur){
+  const e=document.getElementById('evt');
+  e.textContent=txt; e.style.color=c; e.style.background=bg; e.style.border='1px solid '+c+'55';
+  e.animate([{opacity:0,transform:'translateY(-7px)'},{opacity:1,transform:'none'},
+             {opacity:1,transform:'none'},{opacity:0}],
+            {duration:dur*1000,easing:'ease-out'});
+}
+function renderPips(){
+  document.getElementById('stock').innerHTML=
+    Array.from({length:MAX_STOCK},(_,i)=>`<div class="pip${i<stock?' on':''}"></div>`).join('');
+}
+
+/* ─── simülasyon ─── */
+function step(dt){
+  t+=dt;
+  const prog=Math.min(1,t/RUN);
+
+  // kavşaklar
+  if(!juncDone[0]&&prog>0.32){ juncDone[0]=true; openJunction(0); return; }
+  if(!juncDone[1]&&prog>0.66){ juncDone[1]=true; openJunction(1); return; }
+
+  // olaylar
+  if(t>nextEvt&&prog<0.93){
+    const e=EVENTS[Math.floor(rnd()*EVENTS.length)];
+    evt=e; evtT=e.d; e.on(); showEvt(e.n,e.c,e.bg,Math.min(3,e.d));
+    nextEvt=t+11+rnd()*7;
+  }
+  if(evt){ evtT-=dt; if(evtT<=0){ evt.off(); evt=null; } }
+
+  // şarj
+  charge+=dt/CHARGE_T*mods.chargeRate;
+  if(charge>=1){ charge=0; if(stock<MAX_STOCK){stock++; renderPips();} }
+
+  // gölge kenarlardan içeri
+  shadowR+=dt*(0.145+prog*0.20);
+
+  // zincirler
+  for(const c of chains){
+    c.age+=dt; c.fresh=Math.max(0,c.fresh-dt*0.55);
+    if(c.r<c.maxR) c.r=Math.min(c.maxR,c.r+dt*c.sp);
+  }
+  // birleşme tespiti
+  for(let i=0;i<chains.length;i++)for(let j=i+1;j<chains.length;j++){
+    const a=chains[i],b=chains[j];
+    if(a.merged>0||b.merged>0) continue;
+    if(a.r<0.9||b.r<0.9) continue;
+    const d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d < (a.r+b.r)*0.58 && d > 0.8){
+      a.merged=1;b.merged=1;
+      const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+      comboN++; mult=Math.min(6,1+comboN*0.5); multT=3.4;
+      bestMult=Math.max(bestMult,mult);
+      const gain=Math.round(180*mult);
+      score+=gain; shake=Math.max(shake,7);
+      // BİRLEŞME = GERÇEK KAZANIM, sadece puan değil:
+      // 1) iki zincir de büyür  2) kavşakta yeni bir dalga doğar
+      // 3) bölge sönmeye direnir (Yankı — birbirini ayakta tutan zincirler)
+      const gen=Math.min(a.gen||0,b.gen||0);
+      chains.push({x:mx,y:my,r:0,maxR:3.6+mods.maxR,sp:4.2*mods.speed,age:0,fresh:.7,merged:1,gen:gen+1});
+      sustains.push({x:mx,y:my,r:5.0,life:10,max:10});
+      // SIÇRAMA: iki zincir değince etki uzak mahallelere atlar.
+      // Kombo artık yalnız puan değil, bedava kapsama üretiyor.
+      const base=Math.atan2(b.y-a.y,b.x-a.x);
+      const canLeap = gen===0;        // kaskadı kes: sıçrama sadece oyuncu zincirinden doğar
+      for(let k=0;k<(canLeap?1:0);k++){
+        const ang=base+(Math.random()<.5?Math.PI/2:-Math.PI/2);
+        let tgt=null,ts=-1e9;
+        for(let rr=5;rr<=8;rr++)for(let da=-0.6;da<=0.6;da+=0.3){
+          const nx=Math.round(mx+Math.cos(ang+da)*rr), ny=Math.round(my+Math.sin(ang+da)*rr);
+          if(nx<1||ny<1||nx>=N-1||ny>=N-1) continue;
+          const q=T[ny][nx]; if(q.kind==='rock') continue;
+          const v=COND[q.kind]*1.7+(1-q.light)*2.4-Math.abs(rr-6.5)*0.35;
+          if(v>ts){ts=v;tgt=q;}
+        }
+        if(tgt){
+          spark(tgt.x,tgt.y,true,gen+1);
+          floats.push({x:tgt.x,y:tgt.y,v:'SIÇRAMA',a:1,dy:0,c:'#E0C48A',sz:14});
+        }
+      }
+      fx.push({x:mx,y:my,r:0,a:1,w:8,c:[143,232,220]});
+      fx.push({x:mx,y:my,r:0,a:.8,w:4,c:[224,196,138]});
+      floats.push({x:mx,y:my,v:'+'+gain,a:1,dy:0,c:'#8FE8DC',sz:22});
+      a.maxR+=2.4; b.maxR+=2.4;
+      const cel=document.getElementById('combo');
+      cel.textContent='×'+mult.toFixed(1)+' ZİNCİR';
+      cel.animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'scale(1.1)'},
+                   {opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1)'}],
+                  {duration:1500,easing:'cubic-bezier(.2,1.4,.4,1)'});
+      for(let k=0;k<14;k++){
+        const ang=k/14*Math.PI*2;
+        motes.push({x:mx+Math.cos(ang)*.4,y:my+Math.sin(ang)*.4,vx:Math.cos(ang)*2.1,
+          vy:Math.sin(ang)*2.1,z:10,life:.95,max:.95,c:[143,232,220]});
+      }
+    }
+  }
+  if(multT>0){ multT-=dt; if(multT<=0){ mult=1; comboN=0; } }
+  chains=chains.filter(c=>c.age<9);
+  for(const s of sustains) s.life-=dt;
+  sustains=sustains.filter(s=>s.life>0);
+
+  // tile güncelleme
+  let lit=0, sum=0;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const tl=T[y][x];
+    const sp=Math.max(0,Math.min(1,(shadowR-tl.dEdge+1.1)/2.2));
+    // zincir erişimi (iletkenlik uzaklığı kısaltır)
+    let reach=0;
+    const cond=COND[tl.kind]*mods.cond*(tl.kind==='water'?mods.valWater*0.6+0.4:1);
+    for(const c of chains){
+      const d=Math.hypot(x-c.x,y-c.y)/Math.max(.45,cond*0.62);
+      const rr=(c.r-d+0.9)/1.5;
+      if(rr>reach) reach=Math.min(1,rr);
+    }
+    const before=tl.light;
+    if(reach>0.02) tl.light+=(1-tl.light)*Math.min(1,reach*dt*5.5);
+    // sönme + kenar baskısı
+    let sus=1;                        // birleşme bölgesi sönmeyi yavaşlatır
+    for(const s of sustains){
+      if(Math.hypot(x-s.x,y-s.y)<s.r){ sus=Math.min(sus,0.30+0.35*(1-s.life/s.max)); }
+    }
+    tl.light-=dt*(0.122+sp*0.40)*mods.decay*sus;
+    tl.light=Math.max(0.05,Math.min(1,tl.light));
+    if(before<=0.72&&tl.light>0.72){                  // yeni kazanıldı
+      tl.pop=1;
+      let v=VAL[tl.kind];
+      if(tl.kind==='field'||tl.kind==='grove') v*=mods.valField;
+      if(tl.kind==='water') v*=mods.valWater;
+      const g=Math.round(10*v*mult);
+      score+=g;
+      if(rnd()<0.30) floats.push({x,y,v:'+'+g,a:.9,dy:0,c:'#C8DCA8',sz:13});
+      if(rnd()<0.5) motes.push({x,y,vx:(rnd()-.5)*.6,vy:(rnd()-.5)*.6,z:8,life:.7,max:.7,c:[200,235,180]});
+    }
+    tl.pop=Math.max(0,tl.pop-dt*3.4);
+    if(tl.light>0.72) lit++;
+    sum+=tl.light;
+  }
+  window._lit=lit; window._pct=Math.round(lit/(N*N)*100);
+
+  // fx
+  for(const f of fx){ f.r+=dt*8.5; f.a-=dt*1.05; }
+  fx=fx.filter(f=>f.a>0);
+  for(const m of motes){ m.life-=dt; m.x+=(m.vx||0)*dt; m.y+=(m.vy||0)*dt; m.z+=dt*13; m.vx*=.94; m.vy*=.94; }
+  motes=motes.filter(m=>m.life>0);
+  for(const f of floats){ f.dy+=dt*26; f.a-=dt*0.95; }
+  floats=floats.filter(f=>f.a>0);
+  shake=Math.max(0,shake-dt*22);
+
+  // HUD
+  const yr=Math.round(2026+prog*27);
+  document.getElementById('yr').textContent=yr;
+  document.getElementById('tlf').style.width=(prog*100).toFixed(1)+'%';
+  document.getElementById('sc').textContent=score.toLocaleString('tr-TR');
+  document.getElementById('saved').textContent='Kurtarılan %'+window._pct;
+  const cb=document.getElementById('chbar');
+  document.getElementById('chf').style.width=(stock>=MAX_STOCK?100:charge*100).toFixed(0)+'%';
+  cb.classList.toggle('rdy',stock>0);
+  document.getElementById('chtxt').innerHTML = stock>0
+    ? `<b>${stock} kıvılcım hazır</b> — şehre dokun`
+    : 'Kıvılcım doluyor…';
+
+  if(prog>=1) finish();
+}
+
+/* ─── çizim ─── */
+function drawTile(tl,forceDead){
+  const L=forceDead?Math.min(tl.light,0.10):tl.light;
+  const lift=tl.pop*5*cam.s;
+  const p=scr(tl.x,tl.y,0); p.y-=lift;
+  const w=TW*cam.s/2, h=TH*cam.s/2, hh=(tl.h||0)*cam.s;
+  const isB=tl.kind==='house'||tl.kind==='tower';
+  const body=mix(P[tl.kind][0],P[tl.kind][1],L);
+  if(hh>0.5){
+    ctx.fillStyle=cs(dk(body,.70));
+    ctx.beginPath();ctx.moveTo(p.x-w,p.y);ctx.lineTo(p.x,p.y+h);
+    ctx.lineTo(p.x,p.y+h-hh);ctx.lineTo(p.x-w,p.y-hh);ctx.closePath();ctx.fill();
+    ctx.fillStyle=cs(dk(body,.51));
+    ctx.beginPath();ctx.moveTo(p.x+w,p.y);ctx.lineTo(p.x,p.y+h);
+    ctx.lineTo(p.x,p.y+h-hh);ctx.lineTo(p.x+w,p.y-hh);ctx.closePath();ctx.fill();
+  }
+  ctx.fillStyle=cs(isB?mix(ROOF[0],ROOF[1],L):body);
+  ctx.beginPath();ctx.moveTo(p.x,p.y-h-hh);ctx.lineTo(p.x+w,p.y-hh);
+  ctx.lineTo(p.x,p.y+h-hh);ctx.lineTo(p.x-w,p.y-hh);ctx.closePath();ctx.fill();
+  if(tl.kind==='water'&&L>.5){
+    ctx.fillStyle=`rgba(190,245,240,${.11*L*(.6+.4*Math.sin(t*1.7+tl.seed*9))})`;ctx.fill();
+  }
+  if(isB&&L>.85&&tl.seed>.42){
+    ctx.fillStyle=`rgba(38,88,120,${(L-.85)*6.5})`;
+    ctx.beginPath();ctx.moveTo(p.x,p.y-h*.55-hh);ctx.lineTo(p.x+w*.5,p.y-hh);
+    ctx.lineTo(p.x,p.y+h*.55-hh);ctx.lineTo(p.x-w*.5,p.y-hh);ctx.closePath();ctx.fill();
+  }
+  if(tl.kind==='grove'&&L>.72){
+    ctx.fillStyle=`rgba(152,202,112,${(L-.72)*1.3})`;
+    ctx.beginPath();ctx.ellipse(p.x,p.y-hh-h*.3,w*.5,h*.85,0,0,7);ctx.fill();
+  }
+  if(tl.pop>0.02){
+    ctx.strokeStyle=`rgba(200,240,210,${tl.pop*.55})`;ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(p.x,p.y-h-hh);ctx.lineTo(p.x+w,p.y-hh);
+    ctx.lineTo(p.x,p.y+h-hh);ctx.lineTo(p.x-w,p.y-hh);ctx.closePath();ctx.stroke();
+  }
+}
+function drawWorld(fd){
+  for(let s=0;s<2*N;s++)for(let y=0;y<N;y++){const x=s-y;if(x<0||x>=N)continue;drawTile(T[y][x],fd);}
+}
+function ring(x,y,r,col,a,lw,hgt){
+  ctx.strokeStyle=cs(col,a);ctx.lineWidth=lw*cam.s;ctx.beginPath();
+  for(let k=0;k<=52;k++){const th=k/52*Math.PI*2;
+    const p=scr(x+Math.cos(th)*r,y+Math.sin(th)*r,hgt||8);
+    k?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);}
+  ctx.stroke();
+}
+function drawFX(){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const c of chains) if(c.r>.2&&c.age<4.2){
+    const a=Math.max(0,.34-c.age*.075);
+    if(a>0){ ring(c.x,c.y,c.r,[31,169,160],a,7);
+             ring(c.x,c.y,c.r*.72,[224,196,138],a*.55,3); }
+  }
+  for(const f of fx) ring(f.x,f.y,f.r,f.c,f.a*.65,f.w);
+  for(const s of sustains){                       // birleşme bölgesi — nabız gibi
+    const a=(s.life/s.max)*0.16*(0.72+0.28*Math.sin(t*3.1));
+    ring(s.x,s.y,s.r*0.97,[143,232,220],a,2.5,4);
+  }
+  for(const m of motes){
+    const p=scr(m.x,m.y,m.z), a=m.life/m.max;
+    const g=ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,8*cam.s);
+    g.addColorStop(0,cs(m.c,a*.95));g.addColorStop(1,cs(m.c,0));
+    ctx.fillStyle=g;ctx.beginPath();ctx.arc(p.x,p.y,8*cam.s,0,7);ctx.fill();
+  }
+  ctx.restore();
+  ctx.textAlign='center';
+  for(const f of floats){
+    const p=scr(f.x,f.y,26+f.dy);
+    ctx.font=`800 ${f.sz}px system-ui,sans-serif`;
+    ctx.globalAlpha=f.a;
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillText(f.v,p.x+1,p.y+1);
+    ctx.fillStyle=f.c;ctx.fillText(f.v,p.x,p.y);
+    ctx.globalAlpha=1;
+  }
+}
+function veil(){
+  const g=ctx.createRadialGradient(W/2,H*.52,Math.max(40,(1.2-shadowR*.085)*Math.max(W,H)*.44),
+                                   W/2,H*.52,Math.max(W,H)*.80);
+  g.addColorStop(0,'rgba(43,58,74,0)');
+  g.addColorStop(1,`rgba(36,50,66,${Math.min(.82,.16+shadowR*.072)})`);
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+}
+function draw(){
+  ctx.save();
+  if(shake>0.1) ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
+  const lift=Math.min(1,(window._pct||0)/70);
+  const sky=ctx.createLinearGradient(0,0,0,H);
+  sky.addColorStop(0,cs(mix([58,66,74],[24,58,76],lift)));
+  sky.addColorStop(1,cs(mix([76,80,80],[14,30,42],lift)));
+  ctx.fillStyle=sky;ctx.fillRect(-40,-40,W+80,H+80);
+  drawWorld(false); veil(); drawFX();
+  ctx.restore();
+}
+
+/* ─── sonuç ─── */
+function finish(){
+  phase='over';
+  const pct=window._pct||0, lit=window._lit||0;
+  const wLo=Math.round(lit*46/10)*10, wHi=Math.round(lit*69/10)*10;
+  const cLo=(lit*0.030).toFixed(1), cHi=(lit*0.045).toFixed(1);
+  const aLo=(lit*0.0085).toFixed(2), aHi=(lit*0.0126).toFixed(2);
+  const fmt=n=>n.toLocaleString('tr-TR');
+  let g,gt,gs,gc;
+  if(pct>=70){g='ALTIN SEVİYE';gt='Küresel İklim Lideri';gc='#E0C48A';
+    gs='Kentin büyük bölümü 2053\'e canlı ulaştı. Gölge yalnız kenarlarda kaldı.';}
+  else if(pct>=50){g='GÜMÜŞ SEVİYE';gt='Net Sıfır Şehir Mimarı';gc='#C8D4DE';
+    gs='Şehrin yarısından fazlası kurtarıldı. Zincirleri daha sık birleştirmek farkı büyütürdü.';}
+  else if(pct>=30){g='BRONZ SEVİYE';gt='Dirençli Şehir Stratejisti';gc='#C9863F';
+    gs='Direndin ama gölge alan kazandı. Su hatlarına kıvılcım bırakmayı dene — zincir orada uzağa gider.';}
+  else {g='KATILIMCI';gt='Zincir Kuruldu';gc='#8A97A5';
+    gs='Zincir başladı ama yayılamadı. Kıvılcımları biriktirip yan yana bırak — birleşince katlanıyorlar.';}
+  document.getElementById('grade').textContent=g;
+  document.getElementById('grade').style.color=gc;
+  document.getElementById('gt').textContent=gt;
+  document.getElementById('gs').textContent=gs;
+  document.getElementById('meta').innerHTML=
+    `<div class="mp">Puan <b>${fmt(score)}</b></div>
+     <div class="mp">Kurtarılan <b>%${pct}</b></div>
+     <div class="mp">En yüksek kombo <b>×${bestMult.toFixed(1)}</b></div>`;
+  document.getElementById('stats').innerHTML=`
+    <div class="st"><div class="v" style="color:#1FA9A0">${fmt(wLo)}–${fmt(wHi)} m³</div>
+      <div class="l">Su farkı</div><div class="s">DSİ / Tarım ve Orman Bakanlığı, 2022</div></div>
+    <div class="st"><div class="v" style="color:#E0C48A">−${cLo}…−${cHi} t</div>
+      <div class="l">CO₂e farkı</div><div class="s">TÜİK Sera Gazı Envanteri 1990–2024</div></div>
+    <div class="st"><div class="v" style="color:#8FCB6A">+${aLo}–${aHi} ha</div>
+      <div class="l">Canlanan alan</div><div class="s">ÇŞİDB Sıfır Atık / yutak alanı</div></div>`;
+  document.getElementById('disc').textContent=
+    'Fark, müdahalesiz referans senaryo ile oynanan senaryo arasındaki deltadır. Değerler senaryo '+
+    'temsilîdir; ölçekleme katsayıları Veri Onay Föyü ile Bakanlık tarafından teyit edilecektir. '+
+    'Gösterim biçimi (aralık + künye) nihai standarttır.';
+  document.getElementById('res').style.display='flex';
+}
+
+/* ─── döngü ─── */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000); last=now;
+  if(phase==='play') step(dt);
+  draw();                          // her karede çiz — faz ne olursa olsun
+  requestAnimationFrame(frame);
+}
+buildWorld(7717); resize(); renderPips();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
